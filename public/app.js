@@ -12,7 +12,7 @@ let socket = null;
 let users = [];
 let room = 'general';
 let unread = {};
-let pendingFile = null;
+let pending = []; // tệp đang chờ gửi: { key, file, progress, meta, xhr, error, preview }
 const typingTimers = {};
 
 const COLORS = ['#e57373', '#f06292', '#ba68c8', '#7986cb', '#4fc3f7', '#4db6ac', '#81c784', '#ffb74d', '#a1887f', '#90a4ae'];
@@ -114,6 +114,7 @@ function renderHeader() {
 
 // ---------- Tin nhắn ----------
 function openRoom(r, toMobile = true) {
+  if (r !== room) clearPending();
   room = r;
   unread[r] = 0;
   renderSidebar(); renderHeader();
@@ -124,7 +125,7 @@ function openRoom(r, toMobile = true) {
     if (room !== r) return;
     $('messages').innerHTML = list.length ? '' : '<div class="empty">Chưa có tin nhắn nào. Hãy gửi lời chào! 👋</div>';
     list.forEach((m) => appendMessage(m));
-    scrollBottom();
+    wasAtBottom = true; scrollBottom();
   });
   updateTitle();
   if (window.innerWidth > 760) $('text').focus();
@@ -152,12 +153,7 @@ function appendMessage(m) {
     && new Date(prevTime).toDateString() === new Date(m.time).toDateString();
   if (sameAuthor) prev.classList.remove('last');
   const mine = m.from === me.username;
-  let fileHTML = '';
-  if (m.file) {
-    fileHTML = m.file.type.startsWith('image/')
-      ? `<img src="${m.file.data}" alt="${esc(m.file.name)}" class="zoom">`
-      : `<a href="${m.file.data}" download="${esc(m.file.name)}">📄 ${esc(m.file.name)}</a><br>`;
-  }
+  const fileHTML = (m.files || []).length ? `<div class="media">${m.files.map(fileItemHTML).join('')}</div>` : '';
   box.insertAdjacentHTML('beforeend', `
     <div class="msg ${mine ? 'mine' : ''} ${sameAuthor ? '' : 'first'} last" data-id="${m.id}" data-from="${esc(m.from)}" data-time="${m.time}">
       ${avatarHTML(m.from, 'sm')}
@@ -169,11 +165,26 @@ function appendMessage(m) {
     </div>`);
 }
 
+const fileURL = (f, dl) => `/files/${encodeURIComponent(f.id)}?t=${encodeURIComponent(token)}${dl ? '&download=1' : ''}`;
+function fmtSize(n) {
+  return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+}
+function fileItemHTML(f) {
+  const url = fileURL(f);
+  if (/^image\/(png|jpe?g|gif|webp|bmp|avif)$/.test(f.type)) return `<img src="${url}" alt="${esc(f.name)}" class="zoom" loading="lazy">`;
+  if (f.type.startsWith('video/')) return `<video src="${url}#t=0.1" controls preload="metadata" playsinline></video>`;
+  if (f.type.startsWith('audio/')) return `<audio src="${url}" controls preload="metadata"></audio>`;
+  return `<a class="doc" href="${fileURL(f, true)}">📄 <span>${esc(f.name)}</span><small>${fmtSize(f.size)}</small></a>`;
+}
+
 function scrollBottom() { const b = $('messages'); b.scrollTop = b.scrollHeight; }
 
 $('messages').onclick = (e) => {
   if (e.target.dataset.del && confirm('Thu hồi tin nhắn này?')) socket.emit('delete', e.target.dataset.del);
-  if (e.target.classList.contains('zoom')) modal(`<img src="${e.target.src}"><button class="btn secondary" onclick="closeModal()">Đóng</button>`);
+  if (e.target.classList.contains('zoom')) {
+    const dl = e.target.src.replace(/(\?t=[^&]*)/, '$1&download=1');
+    modal(`<img src="${e.target.src}"><div class="row"><a class="btn secondary" href="${dl}">Tải về</a><button class="btn" onclick="closeModal()">Đóng</button></div>`);
+  }
 };
 
 function onMessage(m) {
@@ -191,6 +202,13 @@ function onMessage(m) {
   updateTitle();
 }
 
+function describeFiles(files = []) {
+  if (!files.length) return '';
+  if (files.every((f) => f.type.startsWith('image/'))) return `🖼️ Đã gửi ${files.length} ảnh`;
+  if (files.every((f) => f.type.startsWith('video/'))) return `🎬 Đã gửi ${files.length} video`;
+  return `📎 Đã gửi ${files.length} tệp`;
+}
+
 function updateTitle() {
   const n = Object.values(unread).reduce((a, b) => a + b, 0);
   document.title = n ? `(${n}) MK Chat` : 'MK Chat';
@@ -199,7 +217,7 @@ function updateTitle() {
 function notify(m) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const title = m.room === 'general' ? `${nameOf(m.from)} · Kênh chung` : nameOf(m.from);
-  const n = new Notification(title, { body: m.text || '📎 ' + (m.file?.name || 'Tệp đính kèm') });
+  const n = new Notification(title, { body: m.text || describeFiles(m.files) });
   n.onclick = () => { window.focus(); openRoom(m.room); n.close(); };
 }
 
@@ -212,28 +230,99 @@ ta.addEventListener('input', () => {
 ta.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); }
 });
+const MAX_MB = 200;
 $('composer').onsubmit = (e) => {
   e.preventDefault();
   const text = ta.value.trim();
-  if (!text && !pendingFile) return;
-  socket.emit('send', { room, text, file: pendingFile });
+  if (pending.some((p) => !p.meta && !p.error)) return toast('Đang tải tệp lên, vui lòng đợi...');
+  const ready = pending.filter((p) => p.meta);
+  if (!text && !ready.length) return;
+  socket.emit('send', { room, text, files: ready.map((p) => p.meta.id) });
   ta.value = ''; ta.style.height = 'auto';
-  clearFile();
+  clearPending(false);
 };
-$('fileInput').onchange = () => {
-  const f = $('fileInput').files[0];
-  if (!f) return;
-  if (f.size > 4 * 1024 * 1024) { alert('Tệp tối đa 4MB'); $('fileInput').value = ''; return; }
-  const reader = new FileReader();
-  reader.onload = () => {
-    pendingFile = { name: f.name, type: f.type, data: reader.result };
-    $('filePreview').innerHTML = `<span>📎 ${esc(f.name)}</span><a href="#" id="rmFile">Bỏ</a>`;
-    $('filePreview').classList.remove('hidden');
-    $('rmFile').onclick = (ev) => { ev.preventDefault(); clearFile(); };
+
+function addFiles(list) {
+  for (const file of list) {
+    if (file.size > MAX_MB * 1024 * 1024) { alert(`"${file.name}" vượt quá ${MAX_MB}MB`); continue; }
+    const p = { key: Math.random().toString(36).slice(2), file, progress: 0 };
+    if (/^(image|video)\//.test(file.type)) p.preview = URL.createObjectURL(file);
+    pending.push(p);
+    upload(p);
+  }
+  renderTray();
+}
+
+function upload(p) {
+  const xhr = new XMLHttpRequest();
+  p.xhr = xhr;
+  xhr.open('POST', '/api/upload');
+  xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.setRequestHeader('X-File-Name', encodeURIComponent(p.file.name));
+  xhr.setRequestHeader('X-File-Type', p.file.type || 'application/octet-stream');
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) { p.progress = e.loaded / e.total; updateTrayItem(p); } };
+  xhr.onload = () => {
+    let data = {};
+    try { data = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 200) { p.meta = data; p.progress = 1; } else p.error = data.error || 'Lỗi tải lên';
+    updateTrayItem(p);
   };
-  reader.readAsDataURL(f);
-};
-function clearFile() { pendingFile = null; $('fileInput').value = ''; $('filePreview').classList.add('hidden'); }
+  xhr.onerror = () => { p.error = 'Mất kết nối'; updateTrayItem(p); };
+  xhr.send(p.file);
+}
+
+function renderTray() {
+  $('tray').classList.toggle('hidden', !pending.length);
+  $('tray').innerHTML = pending.map((p) => `
+    <div class="tray-item" data-key="${p.key}">
+      ${p.file.type.startsWith('image/') ? `<img src="${p.preview}">`
+        : p.file.type.startsWith('video/') ? `<video src="${p.preview}#t=0.1" muted preload="metadata"></video><span class="play">▶</span>`
+        : `<div class="tray-doc">📄<small>${esc(p.file.name)}</small></div>`}
+      <div class="bar"><i></i></div>
+      <div class="state"></div>
+      <button type="button" class="rm" title="Bỏ">✕</button>
+    </div>`).join('');
+  pending.forEach(updateTrayItem);
+  $('tray').querySelectorAll('.rm').forEach((b) => (b.onclick = () => removePending(b.closest('.tray-item').dataset.key)));
+}
+function updateTrayItem(p) {
+  const el = $('tray').querySelector(`[data-key="${p.key}"]`);
+  if (!el) return;
+  el.querySelector('.bar i').style.width = Math.round(p.progress * 100) + '%';
+  el.querySelector('.bar').classList.toggle('done', !!p.meta);
+  el.querySelector('.state').textContent = p.error ? '⚠ ' + p.error : p.meta ? '' : Math.round(p.progress * 100) + '%';
+  el.classList.toggle('error', !!p.error);
+}
+function removePending(key) {
+  const p = pending.find((x) => x.key === key);
+  if (p) { if (!p.meta && p.xhr) p.xhr.abort(); if (p.preview) URL.revokeObjectURL(p.preview); }
+  pending = pending.filter((x) => x.key !== key);
+  renderTray();
+}
+function clearPending(abort = true) {
+  pending.forEach((p) => { if (abort && !p.meta && p.xhr) p.xhr.abort(); if (p.preview) URL.revokeObjectURL(p.preview); });
+  pending = []; renderTray();
+}
+function toast(msg) { $('typing').textContent = msg; setTimeout(() => ($('typing').textContent = ''), 2500); }
+
+for (const id of ['mediaInput', 'fileInput']) {
+  $(id).onchange = () => { addFiles([...$(id).files]); $(id).value = ''; };
+}
+// Dán ảnh (Ctrl+V) vào ô nhập
+ta.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+// Kéo thả tệp vào khung chat
+let dragDepth = 0;
+$('chat').addEventListener('dragenter', (e) => { if (e.dataTransfer.types.includes('Files')) { dragDepth++; $('dropHint').classList.remove('hidden'); } });
+$('chat').addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('dropHint').classList.add('hidden'); } });
+$('chat').addEventListener('dragover', (e) => e.preventDefault());
+$('chat').addEventListener('drop', (e) => {
+  e.preventDefault(); dragDepth = 0; $('dropHint').classList.add('hidden');
+  addFiles([...e.dataTransfer.files]);
+});
 
 // ---------- Menu & hộp thoại ----------
 $('menuBtn').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('hidden'); };

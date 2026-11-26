@@ -40,7 +40,7 @@
       <div id="people"></div>
     </aside>
 
-    <main class="chat">
+    <main class="chat" id="chat">
       <header class="chat-head">
         <button class="icon back" id="backBtn">‹</button>
         <div>
@@ -50,12 +50,14 @@
       </header>
       <div id="messages" class="messages"></div>
       <div id="typing" class="typing"></div>
+      <div id="tray" class="tray hidden"></div>
       <form id="composer" class="composer">
-        <label class="icon attach" title="Gửi ảnh / tệp">📎<input type="file" id="fileInput" hidden></label>
+        <label class="icon attach" title="Gửi ảnh / video">🖼️<input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden></label>
+        <label class="icon attach" title="Gửi tệp">📎<input type="file" id="fileInput" multiple hidden></label>
         <textarea id="text" rows="1" placeholder="Nhập tin nhắn..."></textarea>
         <button type="submit" class="send">Gửi</button>
       </form>
-      <div id="filePreview" class="file-preview hidden"></div>
+      <div id="dropHint" class="drop-hint hidden">Thả ảnh / video vào đây để gửi</div>
     </main>
   </div>
 

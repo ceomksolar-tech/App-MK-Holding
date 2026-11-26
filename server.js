@@ -10,7 +10,10 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const MESSAGES_FILE = path.join(DATA_DIR, 'messages.json');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const UPLOADS_FILE = path.join(DATA_DIR, 'uploads.json');
 const MAX_HISTORY = 500; // số tin nhắn tải lại cho mỗi cuộc trò chuyện
+const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 200); // dung lượng tối đa mỗi tệp (ảnh, video...)
 
 // ---------- Lưu trữ ----------
 function readJSON(file, fallback) {
@@ -27,7 +30,7 @@ function saveMessages() {
 
 const { hashPassword, verifyPassword } = require('./scripts/password');
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) {
   // Lần chạy đầu: tạo tài khoản admin mặc định
   const users = [{ username: 'admin', name: 'Quản trị viên', password: hashPassword('admin123'), admin: true }];
@@ -37,6 +40,9 @@ if (!fs.existsSync(USERS_FILE)) {
 const loadUsers = () => readJSON(USERS_FILE, []);
 const saveUsers = (u) => fs.writeFileSync(USERS_FILE, JSON.stringify(u, null, 2));
 let messages = readJSON(MESSAGES_FILE, []);
+// Thông tin tệp đã tải lên: id -> { id, name, type, size, owner, time }
+const uploads = readJSON(UPLOADS_FILE, {});
+const saveUploads = () => fs.writeFileSync(UPLOADS_FILE, JSON.stringify(uploads));
 
 // ---------- Phiên đăng nhập ----------
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
@@ -49,7 +55,7 @@ function publicUser(u) { return { username: u.username, name: u.name, admin: !!u
 
 // ---------- HTTP ----------
 const app = express();
-app.use(express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.post('/api/login', (req, res) => {
@@ -70,6 +76,59 @@ function auth(req, res, next) {
   if (!user) return res.status(401).json({ error: 'Chưa đăng nhập' });
   req.user = user; req.token = token; next();
 }
+
+// ---------- Tải tệp (ảnh, video, tài liệu) ----------
+// Client gửi nội dung tệp thô (Content-Type: application/octet-stream), tên và loại tệp ở header X-File-Name / X-File-Type.
+app.post('/api/upload', auth, (req, res) => {
+  const max = MAX_UPLOAD_MB * 1024 * 1024;
+  const declared = Number(req.headers['content-length'] || 0);
+  if (declared > max) return res.status(413).json({ error: `Tệp vượt quá ${MAX_UPLOAD_MB}MB` });
+  const id = crypto.randomUUID();
+  const dest = path.join(UPLOAD_DIR, id);
+  const out = fs.createWriteStream(dest);
+  let size = 0, failed = false;
+  const fail = (code, msg) => {
+    if (failed) return; failed = true;
+    out.destroy(); fs.rm(dest, { force: true }, () => {});
+    if (!res.headersSent) res.status(code).json({ error: msg });
+  };
+  req.on('data', (chunk) => {
+    size += chunk.length;
+    if (size > max) { fail(413, `Tệp vượt quá ${MAX_UPLOAD_MB}MB`); req.destroy(); }
+  });
+  req.on('aborted', () => fail(400, 'Tải lên bị huỷ'));
+  out.on('error', () => fail(500, 'Không lưu được tệp'));
+  req.pipe(out);
+  out.on('finish', () => {
+    if (failed) return;
+    if (!size) return fail(400, 'Tệp rỗng');
+    let name = 'tep';
+    try { name = decodeURIComponent(String(req.headers['x-file-name'] || 'tep')); } catch {}
+    const type = String(req.headers['x-file-type'] || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+    uploads[id] = { id, name: name.replace(/[\/\\\r\n]/g, '_').slice(0, 200), type: /^[\w.+-]+\/[\w.+-]+$/.test(type) ? type : 'application/octet-stream', size, owner: req.user.username, time: Date.now() };
+    saveUploads();
+    res.json(uploads[id]);
+  });
+});
+
+// Xem/tải tệp. Thẻ <img>/<video> không gửi được header nên token đi kèm qua ?t=
+app.get('/files/:id', (req, res) => {
+  const username = sessions.get(String(req.query.t || ''));
+  const meta = uploads[req.params.id];
+  if (!username) return res.status(401).send('Chưa đăng nhập');
+  if (!meta) return res.status(404).send('Không tìm thấy tệp');
+  // Chỉ người trong cuộc trò chuyện chứa tệp mới xem được
+  const msg = messages.find((m) => (m.files || []).some((f) => f.id === meta.id));
+  if (msg ? !canAccess(msg.room, username) : meta.owner !== username) return res.status(403).send('Không có quyền');
+  // Ảnh/video/âm thanh/PDF hiển thị trực tiếp; loại khác buộc tải về (tránh chạy HTML/SVG lạ)
+  const inline = /^(image\/(png|jpe?g|gif|webp|bmp|heic|heif|avif)|video\/|audio\/|application\/pdf)/.test(meta.type) && !req.query.download;
+  res.setHeader('Content-Type', inline ? meta.type : 'application/octet-stream');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(meta.name)}`);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  // sendFile hỗ trợ Range => tua video được
+  res.sendFile(path.join(UPLOAD_DIR, meta.id), { headers: { 'Content-Type': inline ? meta.type : 'application/octet-stream' } });
+});
 
 app.post('/api/logout', auth, (req, res) => { sessions.delete(req.token); res.json({ ok: true }); });
 
@@ -148,13 +207,13 @@ io.on('connection', (socket) => {
     const room = data && data.room;
     if (!canAccess(room, me)) return;
     const text = String(data.text || '').slice(0, 5000).trim();
-    let file = null;
-    if (data.file && typeof data.file.data === 'string' && data.file.data.length < 6e6
-      && /^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(data.file.data)) {
-      file = { name: String(data.file.name || 'file').slice(0, 200), type: String(data.file.type || ''), data: data.file.data };
-    }
-    if (!text && !file) return;
-    const msg = { id: crypto.randomUUID(), room, from: me, text, file, time: Date.now() };
+    // Chỉ đính kèm được tệp do chính mình tải lên và chưa gửi ở đâu khác
+    const ids = Array.isArray(data.files) ? data.files.slice(0, 20) : [];
+    const files = ids.map((id) => uploads[id])
+      .filter((f) => f && f.owner === me && !messages.some((m) => (m.files || []).some((x) => x.id === f.id)))
+      .map(({ id, name, type, size }) => ({ id, name, type, size }));
+    if (!text && !files.length) return;
+    const msg = { id: crypto.randomUUID(), room, from: me, text, files, time: Date.now() };
     messages.push(msg);
     saveMessages();
     if (room === 'general') io.emit('message', msg);
@@ -167,6 +226,8 @@ io.on('connection', (socket) => {
     if (i < 0) return;
     const [msg] = messages.splice(i, 1);
     saveMessages();
+    for (const f of msg.files || []) { delete uploads[f.id]; fs.rm(path.join(UPLOAD_DIR, f.id), { force: true }, () => {}); }
+    if ((msg.files || []).length) saveUploads();
     if (msg.room === 'general') io.emit('deleted', msg);
     else msg.room.slice(3).split('|').forEach((u) => io.to('user:' + u).emit('deleted', msg));
   });
@@ -183,5 +244,20 @@ io.on('connection', (socket) => {
     io.emit('users', usersWithStatus());
   });
 });
+
+// Dọn tệp đã tải lên nhưng không gửi kèm tin nhắn nào sau 24 giờ
+function cleanupUploads() {
+  const used = new Set(messages.flatMap((m) => (m.files || []).map((f) => f.id)));
+  let changed = false;
+  for (const id of Object.keys(uploads)) {
+    if (!used.has(id) && Date.now() - uploads[id].time > 24 * 3600e3) {
+      delete uploads[id]; changed = true;
+      fs.rm(path.join(UPLOAD_DIR, id), { force: true }, () => {});
+    }
+  }
+  if (changed) saveUploads();
+}
+cleanupUploads();
+setInterval(cleanupUploads, 3600e3).unref();
 
 server.listen(PORT, () => console.log(`MK Chat đang chạy tại http://localhost:${PORT}`));

@@ -55,7 +55,7 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .hash { width: 30px; text-align: center; font-weight: 700; opacity: .8; }
 
 /* Chat */
-.chat { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+.chat { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
 .chat-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border); min-height: 60px; }
 .back { display: none; color: var(--text); font-size: 28px; }
 .messages { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
@@ -70,7 +70,6 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .msg.mine .bubble { background: var(--mine); color: var(--mine-text); border-color: transparent; }
 .bubble .who { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
 .bubble .time { font-size: 11px; opacity: .6; margin-left: 8px; float: right; margin-top: 6px; }
-.bubble img { max-width: 260px; max-height: 260px; border-radius: 8px; display: block; margin: 4px 0; cursor: zoom-in; }
 .bubble a { color: inherit; }
 .bubble .del { display: none; position: absolute; top: -8px; left: -8px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; font-size: 12px; line-height: 1; }
 .msg.mine:hover .del { display: block; }
@@ -80,7 +79,6 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .composer textarea:focus { border-color: var(--accent); }
 .send { border: 0; background: var(--accent); color: #fff; border-radius: 20px; padding: 10px 18px; font-weight: 600; }
 .attach { color: var(--muted); cursor: pointer; padding: 8px; }
-.file-preview { padding: 6px 16px; background: var(--accent-2); font-size: 13px; display: flex; justify-content: space-between; }
 .empty { margin: auto; text-align: center; color: var(--muted); }
 
 /* Modal */
@@ -101,3 +99,30 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
   .msg { max-width: 88%; }
 }
 .bubble .txt { white-space: pre-wrap; }
+
+/* Ảnh / video trong tin nhắn */
+.media { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
+.media img, .media video { max-width: min(320px, 100%); max-height: 320px; border-radius: 10px; display: block; background: #000; }
+.media img { cursor: zoom-in; background: transparent; }
+.media audio { max-width: 280px; }
+.media .doc { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,.12); text-decoration: none; max-width: 280px; }
+.media .doc span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media .doc small { opacity: .7; }
+.modal .row a { text-align: center; text-decoration: none; }
+
+/* Khay tệp chờ gửi */
+.tray { display: flex; gap: 8px; padding: 10px 14px 4px; background: var(--panel); border-top: 1px solid var(--border); overflow-x: auto; }
+.tray-item { position: relative; width: 84px; height: 84px; flex-shrink: 0; border-radius: 10px; overflow: hidden; background: var(--accent-2); border: 1px solid var(--border); }
+.tray-item img, .tray-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tray-item .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none; }
+.tray-doc { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; padding: 4px; text-align: center; }
+.tray-doc small { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+.tray-item .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.25); }
+.tray-item .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.tray-item .bar.done { display: none; }
+.tray-item .state { position: absolute; left: 4px; bottom: 6px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.tray-item.error { border-color: var(--danger); }
+.tray-item.error .state { color: #fff; background: var(--danger); border-radius: 4px; padding: 0 3px; right: 4px; font-size: 10px; }
+.tray-item .rm { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; }
+.drop-hint { position: absolute; inset: 60px 0 0; background: rgba(30,111,217,.12); border: 3px dashed var(--accent); display: grid; place-items: center; font-size: 18px; font-weight: 600; color: var(--accent); pointer-events: none; z-index: 4; }
+@media (max-width: 760px) { .media img, .media video { max-width: 100%; } }
