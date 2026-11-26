@@ -133,3 +133,11 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .drop-hint { position: absolute; inset: 60px 0 0; background: rgba(31,145,64,.12); border: 3px dashed var(--accent); display: grid; place-items: center; font-size: 18px; font-weight: 600; color: var(--accent); pointer-events: none; z-index: 4; }
 @media (max-width: 760px) { .media img, .media video { max-width: 100%; } }
 .on-dot { color: var(--online); }
+.back-badge { font-size: 11px; vertical-align: middle; margin-left: 2px; }
+/* Màn hình hẹp: thu gọn nút để ô nhập tin rộng hơn */
+@media (max-width: 400px) {
+  .composer { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .attach { padding: 6px 4px; font-size: 18px; }
+  .send { padding: 10px 14px; }
+  .composer textarea { padding: 10px 12px; min-width: 0; }
+}

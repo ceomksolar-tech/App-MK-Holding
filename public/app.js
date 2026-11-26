@@ -212,6 +212,8 @@ function describeFiles(files = []) {
 function updateTitle() {
   const n = Object.values(unread).reduce((a, b) => a + b, 0);
   document.title = n ? `(${n}) MK Chat` : 'MK Chat';
+  // Trên điện thoại: hiện số tin chưa đọc ở nút quay lại
+  $('backBtn').innerHTML = n ? `‹<span class="badge back-badge">${n}</span>` : '‹';
 }
 
 function notify(m) {
