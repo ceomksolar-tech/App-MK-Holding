@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MK Chat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Màn hình đăng nhập -->
+  <div id="login" class="login hidden">
+    <form id="loginForm" class="card">
+      <div class="logo">MK</div>
+      <h1>MK Chat</h1>
+      <p class="muted">Ứng dụng giao tiếp nội bộ</p>
+      <input id="lu" placeholder="Tên đăng nhập" autocomplete="username" required>
+      <input id="lp" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+      <button type="submit">Đăng nhập</button>
+      <div id="loginErr" class="err"></div>
+    </form>
+  </div>
+
+  <!-- Ứng dụng chính -->
+  <div id="app" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="me">
+        <div class="avatar" id="meAvatar"></div>
+        <div class="me-info"><b id="meName"></b><span class="muted" id="meUser"></span></div>
+        <button class="icon" id="menuBtn" title="Tuỳ chọn">⋯</button>
+      </div>
+      <div id="menu" class="menu hidden">
+        <button id="pwBtn">Đổi mật khẩu</button>
+        <button id="adminBtn" class="hidden">Quản lý nhân viên</button>
+        <button id="notifBtn">Bật thông báo</button>
+        <button id="logoutBtn">Đăng xuất</button>
+      </div>
+      <div class="section">Kênh</div>
+      <div id="channels"></div>
+      <div class="section">Nhân viên</div>
+      <div id="people"></div>
+    </aside>
+
+    <main class="chat">
+      <header class="chat-head">
+        <button class="icon back" id="backBtn">‹</button>
+        <div>
+          <b id="roomTitle"></b>
+          <div class="muted small" id="roomSub"></div>
+        </div>
+      </header>
+      <div id="messages" class="messages"></div>
+      <div id="typing" class="typing"></div>
+      <form id="composer" class="composer">
+        <label class="icon attach" title="Gửi ảnh / tệp">📎<input type="file" id="fileInput" hidden></label>
+        <textarea id="text" rows="1" placeholder="Nhập tin nhắn..."></textarea>
+        <button type="submit" class="send">Gửi</button>
+      </form>
+      <div id="filePreview" class="file-preview hidden"></div>
+    </main>
+  </div>
+
+  <!-- Hộp thoại -->
+  <div id="modal" class="modal hidden"><div class="card" id="modalBody"></div></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

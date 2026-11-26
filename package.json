@@ -1,0 +1,15 @@
+{
+  "name": "mk-chat",
+  "version": "1.0.0",
+  "description": "Ứng dụng chat nội bộ MK Holding",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "add-user": "node scripts/add-user.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "engines": { "node": ">=18" }
+}
