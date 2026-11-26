@@ -108,7 +108,7 @@ function renderHeader() {
     const other = room.slice(3).split('|').find((u) => u !== me.username) || me.username;
     const u = users.find((x) => x.username === other);
     $('roomTitle').textContent = u ? u.name : other;
-    $('roomSub').textContent = u?.online ? '● Đang online' : 'Offline';
+    $('roomSub').innerHTML = u?.online ? '<span class="on-dot">●</span> Đang online' : 'Offline';
   }
 }
 
