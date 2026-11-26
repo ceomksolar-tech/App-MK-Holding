@@ -1,13 +1,15 @@
 :root {
-  --bg: #f4f6fa; --panel: #ffffff; --side: #1f2a44; --side-text: #cfd6e6; --side-hover: #2b3858;
-  --accent: #1e6fd9; --accent-2: #e8f0fc; --text: #1b2230; --muted: #7a8599; --border: #e3e7ee;
-  --mine: #1e6fd9; --mine-text: #fff; --theirs: #ffffff; --online: #22c55e; --danger: #d64545;
+  /* Màu thương hiệu MK Xanh */
+  --brand-green: #2ead45; --brand-yellow: #e8b800;
+  --bg: #f3f7f3; --panel: #ffffff; --side: #143d24; --side-text: #d3e3d7; --side-hover: #1d5232;
+  --accent: #1f9140; --accent-2: #e6f4e9; --text: #1a261d; --muted: #6f8174; --border: #dfe8e1;
+  --mine: #1f9140; --mine-text: #fff; --theirs: #ffffff; --online: #4ade80; --danger: #d64545;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12161f; --panel: #1a1f2b; --side: #0e121a; --side-text: #b8c1d4; --side-hover: #1c2433;
-    --accent: #4b8ef0; --accent-2: #1f2a40; --text: #e6e9ef; --muted: #8a94a8; --border: #2a3142;
-    --mine: #2f6fd0; --theirs: #232a38;
+    --bg: #111814; --panel: #19221c; --side: #0b1a10; --side-text: #b9cbbe; --side-hover: #16301f;
+    --accent: #34b356; --accent-2: #1c3324; --text: #e5ede7; --muted: #8a9c8f; --border: #28362c;
+    --mine: #1f8a3d; --theirs: #222d25;
   }
 }
 * { box-sizing: border-box; }
@@ -24,7 +26,11 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 28px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
 .card h1 { margin: 0; font-size: 22px; text-align: center; }
 .card p { margin: 0 0 8px; text-align: center; }
-.logo { width: 56px; height: 56px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; display: grid; place-items: center; margin: 0 auto; font-size: 20px; }
+.logo-box { background: #fff; border-radius: 12px; padding: 6px 10px; margin: 0 auto 4px; }
+.logo-box img { display: block; width: 220px; max-width: 100%; height: auto; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; color: #fff; font-weight: 700; font-size: 17px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.brand-logo { background: #fff; border-radius: 8px; padding: 3px 6px; display: flex; }
+.brand-logo img { height: 28px; width: auto; display: block; }
 .card input { padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; outline: none; }
 .card input:focus { border-color: var(--accent); }
 .card button[type=submit], .btn { padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
@@ -39,13 +45,13 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .me-info b { color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .icon { background: none; border: 0; color: inherit; font-size: 20px; padding: 4px 8px; border-radius: 6px; }
 .icon:hover { background: var(--side-hover); }
-.menu { position: absolute; top: 62px; right: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; z-index: 5; display: flex; flex-direction: column; min-width: 190px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.menu { position: absolute; top: 122px; right: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; z-index: 5; display: flex; flex-direction: column; min-width: 190px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .menu button { background: none; border: 0; text-align: left; padding: 10px 14px; color: var(--text); }
 .menu button:hover { background: var(--accent-2); }
 .section { text-transform: uppercase; font-size: 11px; letter-spacing: .08em; padding: 16px 16px 6px; opacity: .6; }
 .item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; cursor: pointer; position: relative; }
 .item:hover { background: var(--side-hover); }
-.item.active { background: var(--accent); color: #fff; }
+.item.active { background: var(--accent); color: #fff; box-shadow: inset 4px 0 0 var(--brand-yellow); }
 .item .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badge { background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 13px; flex-shrink: 0; position: relative; }
@@ -124,6 +130,6 @@ input, textarea { font: inherit; color: var(--text); background: var(--panel); }
 .tray-item.error { border-color: var(--danger); }
 .tray-item.error .state { color: #fff; background: var(--danger); border-radius: 4px; padding: 0 3px; right: 4px; font-size: 10px; }
 .tray-item .rm { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; }
-.drop-hint { position: absolute; inset: 60px 0 0; background: rgba(30,111,217,.12); border: 3px dashed var(--accent); display: grid; place-items: center; font-size: 18px; font-weight: 600; color: var(--accent); pointer-events: none; z-index: 4; }
+.drop-hint { position: absolute; inset: 60px 0 0; background: rgba(31,145,64,.12); border: 3px dashed var(--accent); display: grid; place-items: center; font-size: 18px; font-weight: 600; color: var(--accent); pointer-events: none; z-index: 4; }
 @media (max-width: 760px) { .media img, .media video { max-width: 100%; } }
 .on-dot { color: var(--online); }

@@ -1,0 +1,15 @@
+{
+  "name": "MK Chat — MK Xanh",
+  "short_name": "MK Chat",
+  "description": "Ứng dụng giao tiếp nội bộ MK Xanh",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f9140",
+  "lang": "vi",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

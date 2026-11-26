@@ -4,13 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MK Chat</title>
+  <meta name="theme-color" content="#1f9140">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MK Chat">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- Màn hình đăng nhập -->
   <div id="login" class="login hidden">
     <form id="loginForm" class="card">
-      <div class="logo">MK</div>
+      <div class="logo-box"><img src="img/logo.png" alt="MK Xanh — Cho đất sức sống, cho cây sức mạnh"></div>
       <h1>MK Chat</h1>
       <p class="muted">Ứng dụng giao tiếp nội bộ</p>
       <input id="lu" placeholder="Tên đăng nhập" autocomplete="username" required>
@@ -23,6 +29,7 @@
   <!-- Ứng dụng chính -->
   <div id="app" class="app hidden">
     <aside id="sidebar" class="sidebar">
+      <div class="brand"><span class="brand-logo"><img src="img/logo-mark.png" alt="MK Xanh"></span><span>MK Chat</span></div>
       <div class="me">
         <div class="avatar" id="meAvatar"></div>
         <div class="me-info"><b id="meName"></b><span class="muted" id="meUser"></span></div>
