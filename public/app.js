@@ -378,3 +378,6 @@ $('adminBtn').onclick = () => {
 
 // ---------- Khởi động ----------
 if (token && me) start(); else showLogin();
+
+// Đăng ký service worker (cần HTTPS hoặc localhost)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
