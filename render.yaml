@@ -1,0 +1,14 @@
+# Cấu hình chạy thử miễn phí trên Render.com
+# Lưu ý gói Free: máy chủ "ngủ" sau 15 phút không dùng và dữ liệu bị xoá khi khởi động lại.
+services:
+  - type: web
+    name: mk-chat
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MAX_UPLOAD_MB
+        value: "50"

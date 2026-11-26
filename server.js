@@ -33,9 +33,12 @@ const { hashPassword, verifyPassword } = require('./scripts/password');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) {
   // Lần chạy đầu: tạo tài khoản admin mặc định
-  const users = [{ username: 'admin', name: 'Quản trị viên', password: hashPassword('admin123'), admin: true }];
+  // Mật khẩu admin lấy từ biến môi trường ADMIN_PASSWORD (nên đặt khi chạy trên Internet)
+  const adminPw = process.env.ADMIN_PASSWORD || 'admin123';
+  const users = [{ username: 'admin', name: 'Quản trị viên', password: hashPassword(adminPw), admin: true }];
   fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
-  console.log('Đã tạo tài khoản mặc định: admin / admin123 — hãy đổi mật khẩu ngay!');
+  console.log(process.env.ADMIN_PASSWORD ? 'Đã tạo tài khoản admin với mật khẩu từ ADMIN_PASSWORD'
+    : 'Đã tạo tài khoản mặc định: admin / admin123 — hãy đổi mật khẩu ngay!');
 }
 const loadUsers = () => readJSON(USERS_FILE, []);
 const saveUsers = (u) => fs.writeFileSync(USERS_FILE, JSON.stringify(u, null, 2));
